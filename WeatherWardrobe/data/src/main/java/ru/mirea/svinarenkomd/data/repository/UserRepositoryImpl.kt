@@ -11,13 +11,18 @@ class UserRepositoryImpl(
 ) : UserRepository {
 
     override fun getUserProfile(): UserProfile {
-        val firebaseUser = try {
-            FirebaseAuth.getInstance().currentUser
+        val firebaseAuth = try {
+            FirebaseAuth.getInstance()
         } catch (_: Exception) {
             null
         }
-        if (firebaseUser != null && !firebaseUser.email.isNullOrBlank()) {
-            userStorage.saveAuthUser(firebaseUser.email!!, true)
+        if (firebaseAuth != null) {
+            val firebaseUser = firebaseAuth.currentUser
+            if (firebaseUser != null && !firebaseUser.email.isNullOrBlank()) {
+                userStorage.saveAuthUser(firebaseUser.email!!, true)
+            } else {
+                userStorage.clearAuth()
+            }
         }
         return userStorage.getUserPrefs().toDomain()
     }

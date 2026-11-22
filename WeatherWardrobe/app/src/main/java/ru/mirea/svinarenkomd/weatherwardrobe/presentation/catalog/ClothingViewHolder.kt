@@ -1,41 +1,49 @@
 package ru.mirea.svinarenkomd.weatherwardrobe.presentation.catalog
 
-import android.view.View
-import android.widget.ImageView
-import android.widget.TextView
+import android.net.Uri
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.squareup.picasso.Picasso
 import ru.mirea.svinarenkomd.domain.models.ClothingItem
 import ru.mirea.svinarenkomd.weatherwardrobe.R
+import ru.mirea.svinarenkomd.weatherwardrobe.databinding.ItemClothingBinding
+import java.io.File
 
-class ClothingViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-    val imageViewClothing: ImageView = itemView.findViewById(R.id.imageViewClothing)
-    val textViewClothingName: TextView = itemView.findViewById(R.id.textViewClothingName)
-    val textViewCategoryAndTemp: TextView = itemView.findViewById(R.id.textViewCategoryAndTemp)
-    val textViewClothingDescription: TextView = itemView.findViewById(R.id.textViewClothingDescription)
-    val textViewSourceBadge: TextView = itemView.findViewById(R.id.textViewSourceBadge)
+class ClothingViewHolder(
+    private val binding: ItemClothingBinding
+) : RecyclerView.ViewHolder(binding.root) {
 
-    fun bind(item: ClothingItem, onItemClick: (ClothingItem) -> Unit) {
+    fun bind(item: ClothingItem, currentTemp: Int?, onItemClick: (ClothingItem) -> Unit) {
         val minSign = if (item.minTemp > 0) "+${item.minTemp}" else "${item.minTemp}"
         val maxSign = if (item.maxTemp > 0) "+${item.maxTemp}" else "${item.maxTemp}"
 
-        textViewClothingName.text = item.name
-        textViewCategoryAndTemp.text = "${item.category} · от ${minSign}°C до ${maxSign}°C"
-        textViewClothingDescription.text = item.description
+        binding.textViewClothingName.text = item.name
+        binding.textViewCategoryAndTemp.text = "${item.category} · от ${minSign}°C до ${maxSign}°C"
+        binding.textViewClothingDescription.text = item.description
 
-        if (item.isFavorite) {
-            textViewSourceBadge.text = "В гардеробе"
-            textViewSourceBadge.setBackgroundResource(R.drawable.bg_badge_saved)
-            textViewSourceBadge.setTextColor(
-                ContextCompat.getColor(itemView.context, R.color.text_success)
-            )
-        } else {
-            textViewSourceBadge.text = "Подходит (${minSign}..${maxSign}°C)"
-            textViewSourceBadge.setBackgroundResource(R.drawable.bg_badge_info)
-            textViewSourceBadge.setTextColor(
-                ContextCompat.getColor(itemView.context, R.color.text_info)
-            )
+        val ctx = binding.root.context
+        when {
+            item.isFavorite -> {
+                binding.textViewSourceBadge.text = "Есть в гардеробе"
+                binding.textViewSourceBadge.setBackgroundResource(R.drawable.bg_badge_saved)
+                binding.textViewSourceBadge.setTextColor(
+                    ContextCompat.getColor(ctx, R.color.text_success)
+                )
+            }
+            currentTemp != null && currentTemp in item.minTemp..item.maxTemp -> {
+                binding.textViewSourceBadge.text = "Рекомендуется (${minSign}..${maxSign}°C)"
+                binding.textViewSourceBadge.setBackgroundResource(R.drawable.bg_badge_info)
+                binding.textViewSourceBadge.setTextColor(
+                    ContextCompat.getColor(ctx, R.color.text_info)
+                )
+            }
+            else -> {
+                binding.textViewSourceBadge.text = "${minSign}..${maxSign}°C"
+                binding.textViewSourceBadge.setBackgroundResource(R.drawable.bg_card_surface)
+                binding.textViewSourceBadge.setTextColor(
+                    ContextCompat.getColor(ctx, R.color.text_tertiary)
+                )
+            }
         }
 
         val iconRes = when {
@@ -45,20 +53,33 @@ class ClothingViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
             else -> R.drawable.ic_clothing_top
         }
 
-        if (item.imageUrl.isNotBlank()) {
-            Picasso.get()
-                .load(item.imageUrl)
-                .placeholder(iconRes)
-                .error(iconRes)
-                .resize(200, 200)
-                .centerCrop()
-                .into(imageViewClothing)
-        } else {
-            imageViewClothing.setImageResource(iconRes)
-        }
+        loadClothingPhoto(item.imageUrl, iconRes)
 
-        itemView.setOnClickListener {
+        binding.root.setOnClickListener {
             onItemClick(item)
         }
+    }
+
+    private fun loadClothingPhoto(imageUrl: String, fallbackRes: Int) {
+        if (imageUrl.isBlank()) {
+            binding.imageViewClothing.setImageResource(fallbackRes)
+            return
+        }
+        val request = if (imageUrl.startsWith("file://")) {
+            val filePath = Uri.parse(imageUrl).path
+            if (!filePath.isNullOrBlank()) {
+                Picasso.get().load(File(filePath))
+            } else {
+                Picasso.get().load(imageUrl)
+            }
+        } else {
+            Picasso.get().load(imageUrl)
+        }
+        request
+            .placeholder(fallbackRes)
+            .error(fallbackRes)
+            .resize(200, 200)
+            .centerCrop()
+            .into(binding.imageViewClothing)
     }
 }

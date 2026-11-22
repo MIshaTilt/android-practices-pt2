@@ -28,7 +28,10 @@ class AuthViewModel(
     private val _authMessageState = MutableLiveData<String>()
     val authMessageState: LiveData<String> = _authMessageState
 
-    private val _navigateToMainEvent = MutableLiveData<Boolean>(false)
+    private val _isLoadingState = MutableLiveData(false)
+    val isLoadingState: LiveData<Boolean> = _isLoadingState
+
+    private val _navigateToMainEvent = MutableLiveData(false)
     val navigateToMainEvent: LiveData<Boolean> = _navigateToMainEvent
 
     init {
@@ -41,23 +44,33 @@ class AuthViewModel(
     }
 
     fun login(email: String, password: String) {
-        _authMessageState.value = "Выполняется вход через Firebase Auth..."
-        loginUseCase.execute(email, password) { success, message ->
-            _authMessageState.value = message
-            refreshProfile()
+        val cleanEmail = email.trim()
+        if (!validateCredentials(cleanEmail, password)) return
+
+        _isLoadingState.value = true
+        _authMessageState.value = "Выполняется вход..."
+        loginUseCase.execute(cleanEmail, password) { success, message ->
+            _isLoadingState.postValue(false)
+            _authMessageState.postValue(message)
+            _userProfileState.postValue(getUserProfileUseCase.execute())
             if (success) {
-                _navigateToMainEvent.value = true
+                _navigateToMainEvent.postValue(true)
             }
         }
     }
 
     fun register(email: String, password: String) {
-        _authMessageState.value = "Создание аккаунта в Firebase Auth..."
-        registerUseCase.execute(email, password) { success, message ->
-            _authMessageState.value = message
-            refreshProfile()
+        val cleanEmail = email.trim()
+        if (!validateCredentials(cleanEmail, password)) return
+
+        _isLoadingState.value = true
+        _authMessageState.value = "Создание аккаунта..."
+        registerUseCase.execute(cleanEmail, password) { success, message ->
+            _isLoadingState.postValue(false)
+            _authMessageState.postValue(message)
+            _userProfileState.postValue(getUserProfileUseCase.execute())
             if (success) {
-                _navigateToMainEvent.value = true
+                _navigateToMainEvent.postValue(true)
             }
         }
     }
@@ -71,6 +84,18 @@ class AuthViewModel(
 
     fun onNavigatedToMain() {
         _navigateToMainEvent.value = false
+    }
+
+    private fun validateCredentials(email: String, password: String): Boolean {
+        if (email.isBlank() || !email.contains("@")) {
+            _authMessageState.value = "Введите корректный адрес электронной почты"
+            return false
+        }
+        if (password.length < 6) {
+            _authMessageState.value = "Пароль должен содержать не менее 6 символов"
+            return false
+        }
+        return true
     }
 
     override fun onCleared() {

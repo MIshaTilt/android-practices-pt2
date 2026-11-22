@@ -22,6 +22,10 @@ android {
         viewBinding = true
     }
 
+    androidResources {
+        noCompress += "tflite"
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false

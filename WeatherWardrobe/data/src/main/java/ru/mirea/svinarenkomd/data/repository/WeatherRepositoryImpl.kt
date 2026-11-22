@@ -11,12 +11,24 @@ class WeatherRepositoryImpl(
 
     override fun getCurrentWeather(city: String): WeatherInfo {
         val dto = networkApi.fetchWeather(city)
-        val recommendation = when {
-            dto.temperature < 0 -> "Морозно: рекомендуется зимний пуховик и тёплая обувь."
-            dto.temperature in 0..10 -> "Холодно: наденьте пальто или утеплённую куртку."
-            dto.temperature in 11..18 -> "Прохладно: подойдут мембранная ветровка, худи и джинсы."
-            else -> "Тепло: отличная погода для лёгкой футболки и кед."
+        val baseRecommendation = when {
+            dto.temperature < -10 -> "Сильный мороз: обязателен тёплый пуховик, свитер и зимние ботинки."
+            dto.temperature <= 0 -> "Морозно: рекомендуется зимний пуховик или пальто со свитером и ботинками."
+            dto.temperature in 1..8 -> "Холодно: подойдут шерстяное пальто, утеплённые ботинки и джинсы."
+            dto.temperature in 9..17 -> "Прохладно: оптимальны мембранная ветровка, худи, джинсы и кеды."
+            dto.temperature in 18..24 -> "Комфортно и тепло: подойдут футболка, лёгкие джинсы и кеды."
+            else -> "Жарко: выбирайте дышащую футболку, шорты и солнцезащитные очки."
         }
-        return dto.toDomain(recommendation)
+        val condLower = dto.condition.lowercase()
+        val fullRecommendation = if (
+            condLower.contains("дождь") ||
+            condLower.contains("ливень") ||
+            condLower.contains("морось")
+        ) {
+            "$baseRecommendation Захватите зонт или капюшон."
+        } else {
+            baseRecommendation
+        }
+        return dto.toDomain(fullRecommendation)
     }
 }

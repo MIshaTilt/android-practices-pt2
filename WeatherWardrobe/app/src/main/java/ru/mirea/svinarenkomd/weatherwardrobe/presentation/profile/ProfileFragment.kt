@@ -8,7 +8,7 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
-import com.google.firebase.auth.FirebaseAuth
+import ru.mirea.svinarenkomd.weatherwardrobe.R
 import ru.mirea.svinarenkomd.weatherwardrobe.databinding.FragmentProfileBinding
 import ru.mirea.svinarenkomd.weatherwardrobe.presentation.auth.AuthActivity
 import ru.mirea.svinarenkomd.weatherwardrobe.presentation.main.MainViewModel
@@ -42,13 +42,24 @@ class ProfileFragment : Fragment() {
             if (profile.isAuthorized) {
                 binding.textViewProfileEmail.text = profile.email
                 binding.textViewProfileStatus.text = "Статус: Личный гардероб синхронизирован"
+                binding.editTextProfileCity.isEnabled = true
+                binding.editTextProfileCity.alpha = 1.0f
+                binding.textViewGuestCityHint.visibility = View.GONE
+                binding.buttonSaveProfileSettings.visibility = View.VISIBLE
                 binding.buttonLogout.text = "Выйти из аккаунта"
+                binding.buttonLogout.setBackgroundResource(R.drawable.bg_btn_error)
             } else {
                 binding.textViewProfileEmail.text = "Гостевой режим"
                 binding.textViewProfileStatus.text = "Статус: Доступен просмотр каталога и погоды"
+                binding.editTextProfileCity.isEnabled = false
+                binding.editTextProfileCity.alpha = 0.55f
+                binding.textViewGuestCityHint.visibility = View.VISIBLE
+                binding.buttonSaveProfileSettings.visibility = View.GONE
                 binding.buttonLogout.text = "Войти в аккаунт"
+                binding.buttonLogout.setBackgroundResource(R.drawable.bg_btn_primary)
             }
-            if (binding.editTextProfileCity.text.isNullOrBlank()) {
+
+            if (!binding.editTextProfileCity.hasFocus()) {
                 binding.editTextProfileCity.setText(profile.preferredCity)
             }
         }
@@ -64,7 +75,7 @@ class ProfileFragment : Fragment() {
         }
 
         binding.buttonLogout.setOnClickListener {
-            FirebaseAuth.getInstance().signOut()
+            mainViewModel.logout()
             startActivity(Intent(requireContext(), AuthActivity::class.java))
             requireActivity().finish()
         }

@@ -1,10 +1,14 @@
 package ru.mirea.svinarenkomd.weatherwardrobe.presentation.auth
 
 import android.content.Intent
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.widget.Toast
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
 import ru.mirea.svinarenkomd.weatherwardrobe.databinding.ActivityAuthBinding
@@ -17,27 +21,48 @@ class AuthActivity : AppCompatActivity() {
     private lateinit var authViewModel: AuthViewModel
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        )
         super.onCreate(savedInstanceState)
-        binding = ActivityAuthBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-
-        Log.d(TAG, "AuthActivity created")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
 
         authViewModel = ViewModelProvider(
             this,
             ViewModelFactory(this)
         ).get(AuthViewModel::class.java)
 
+        if (authViewModel.userProfileState.value?.isAuthorized == true) {
+            Log.d(TAG, "Active session detected, redirecting to MainActivity")
+            openMainAndFinish()
+            return
+        }
+
+        binding = ActivityAuthBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        Log.d(TAG, "AuthActivity created")
+
         authViewModel.userProfileState.observe(this) { profile ->
             if (profile.isAuthorized) {
                 binding.textViewAuthStatus.text =
-                    "Статус (LiveData): Авторизован (${profile.email})\nГород в SharedPreferences: ${profile.preferredCity}"
+                    "Вы вошли как ${profile.email} · Город: ${profile.preferredCity}"
                 binding.buttonContinueToMain.visibility = View.VISIBLE
             } else {
                 binding.textViewAuthStatus.text =
-                    "Статус (LiveData): Не авторизован (Гость)\nГород в SharedPreferences: ${profile.preferredCity}"
+                    "Войдите в аккаунт для синхронизации личного гардероба и ИИ-сканера"
                 binding.buttonContinueToMain.visibility = View.GONE
             }
+        }
+
+        authViewModel.isLoadingState.observe(this) { isLoading ->
+            val enabled = !isLoading
+            binding.buttonLogin.isEnabled = enabled
+            binding.buttonRegister.isEnabled = enabled
+            binding.buttonGuest.isEnabled = enabled
         }
 
         authViewModel.authMessageState.observe(this) { message ->
@@ -50,7 +75,7 @@ class AuthActivity : AppCompatActivity() {
         authViewModel.navigateToMainEvent.observe(this) { shouldNavigate ->
             if (shouldNavigate == true) {
                 authViewModel.onNavigatedToMain()
-                startActivity(Intent(this, MainActivity::class.java))
+                openMainAndFinish()
             }
         }
 
@@ -67,12 +92,17 @@ class AuthActivity : AppCompatActivity() {
         }
 
         binding.buttonContinueToMain.setOnClickListener {
-            startActivity(Intent(this, MainActivity::class.java))
+            openMainAndFinish()
         }
 
         binding.buttonGuest.setOnClickListener {
             authViewModel.continueAsGuest()
         }
+    }
+
+    private fun openMainAndFinish() {
+        startActivity(Intent(this, MainActivity::class.java))
+        finish()
     }
 
     companion object {

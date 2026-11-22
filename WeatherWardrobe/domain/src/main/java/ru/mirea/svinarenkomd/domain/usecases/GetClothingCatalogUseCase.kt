@@ -6,7 +6,11 @@ import ru.mirea.svinarenkomd.domain.repository.ClothingRepository
 class GetClothingCatalogUseCase(
     private val clothingRepository: ClothingRepository
 ) {
-    fun execute(temperature: Int): List<ClothingItem> {
-        return clothingRepository.getCatalogForTemperature(temperature)
+    fun execute(temperature: Int, onlyMatchingWeather: Boolean = true): List<ClothingItem> {
+        return if (onlyMatchingWeather) {
+            clothingRepository.getCatalogForTemperature(temperature)
+        } else {
+            clothingRepository.getFullCatalog()
+        }
     }
 }

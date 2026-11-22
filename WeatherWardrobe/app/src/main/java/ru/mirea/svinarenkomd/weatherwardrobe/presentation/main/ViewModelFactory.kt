@@ -29,7 +29,7 @@ class ViewModelFactory(
         val weatherRepository = WeatherRepositoryImpl(networkApi)
         val authRepository = AuthRepositoryImpl(userStorage)
         val userRepository = UserRepositoryImpl(userStorage)
-        val classifierRepository = ClassifierRepositoryImpl()
+        val classifierRepository = ClassifierRepositoryImpl(appContext)
 
         return when {
             modelClass.isAssignableFrom(MainViewModel::class.java) -> {
@@ -37,6 +37,7 @@ class ViewModelFactory(
                     clothingRepository = clothingRepository,
                     weatherRepository = weatherRepository,
                     userRepository = userRepository,
+                    authRepository = authRepository,
                     classifierRepository = classifierRepository
                 ) as T
             }

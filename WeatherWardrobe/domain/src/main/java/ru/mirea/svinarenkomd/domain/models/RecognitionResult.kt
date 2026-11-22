@@ -5,5 +5,9 @@ data class RecognitionResult(
     val confidence: Float,
     val suggestedCategory: String,
     val suggestedMinTemp: Int,
-    val suggestedMaxTemp: Int
+    val suggestedMaxTemp: Int,
+    val rawModelLabel: String = "",
+    val topPredictions: List<String> = emptyList(),
+    val isClothingDetected: Boolean = true,
+    val imageUri: String = ""
 )

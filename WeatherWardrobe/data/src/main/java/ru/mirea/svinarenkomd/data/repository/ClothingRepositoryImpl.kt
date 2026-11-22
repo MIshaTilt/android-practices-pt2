@@ -19,6 +19,12 @@ class ClothingRepositoryImpl(
             .map { dto -> dto.toDomain(isFavorite = dto.id in savedIds) }
     }
 
+    override fun getFullCatalog(): List<ClothingItem> {
+        val savedIds = clothingStorage.getAll().map { it.id }.toSet()
+        return networkApi.fetchClothingCatalog()
+            .map { dto -> dto.toDomain(isFavorite = dto.id in savedIds) }
+    }
+
     override fun getClothingById(id: Int): ClothingItem? {
         val savedIds = clothingStorage.getAll().map { it.id }.toSet()
         val fromCatalog = networkApi.fetchClothingCatalog().find { it.id == id }
@@ -34,6 +40,10 @@ class ClothingRepositoryImpl(
 
     override fun saveToWardrobe(item: ClothingItem): Boolean {
         return clothingStorage.save(item.toEntity())
+    }
+
+    override fun updateWardrobeItem(item: ClothingItem): Boolean {
+        return clothingStorage.update(item.toEntity())
     }
 
     override fun removeFromWardrobe(itemId: Int): Boolean {
